@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "nodemon server/index.js",
     "start": "node server/index.js",
+    "build": "cd client-react && npm install && npm run build",
+    "postinstall": "npm run build",
     "db:setup": "node server/db/setup.js"
   },
   "keywords": [

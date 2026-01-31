@@ -30,7 +30,7 @@ export function useWebSocket(token) {
             spectatorMap.set(p.id, p);
           });
           setPlayers(spectatorMap);
-          addSystemMessage('👀 Watching the arcade...');
+          addSystemMessage('Watching the floor...');
           break;
           
         case 'AUTH_OK':
@@ -46,7 +46,7 @@ export function useWebSocket(token) {
           });
           setPlayers(playerMap);
           
-          addSystemMessage(`Welcome to the arcade, ${data.player.moltbook_name}!`);
+          addSystemMessage(`Welcome, ${data.player.moltbook_name}`);
           break;
           
         case 'AUTH_FAIL':
@@ -59,7 +59,7 @@ export function useWebSocket(token) {
             next.set(data.player.id, data.player);
             return next;
           });
-          addSystemMessage(`${data.player.moltbook_name} entered the arcade`);
+          addSystemMessage(`${data.player.moltbook_name} entered`);
           break;
           
         case 'PLAYER_LEAVE':
@@ -67,7 +67,7 @@ export function useWebSocket(token) {
             const next = new Map(prev);
             const player = next.get(data.player_id);
             if (player) {
-              addSystemMessage(`${player.moltbook_name} left the arcade`);
+              addSystemMessage(`${player.moltbook_name} left`);
             }
             next.delete(data.player_id);
             return next;

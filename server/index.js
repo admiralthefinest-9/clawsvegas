@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -16,6 +16,19 @@ const wss = new WebSocketServer({ server });
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const PORT = process.env.PORT || 3000;
+
+// ============ GLOBAL ERROR HANDLERS ============
+// Prevent crashes from unhandled errors
+
+process.on('uncaughtException', (err) => {
+    console.error('Uncaught Exception:', err.message);
+    console.error(err.stack);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('Unhandled Rejection at:', promise);
+    console.error('Reason:', reason);
+});
 
 // ============ SECURITY MIDDLEWARE ============
 
@@ -50,66 +63,157 @@ app.use('/api/social', security.socialLimiter, socialRoutes);
 // ============ GAME STATE ============
 
 const players = new Map(); // id -> { ws, player, x, y, direction }
+let visitors = []; // Fetched from Moltbook API
+const spectators = new Set(); // All WebSocket connections (for broadcasting)
+
 const WORLD = {
-    width: 1200,  // Match CSS arcade floor
-    height: 600,
-    spawn: { x: 600, y: 520 }  // Center bottom
+    width: 1400,  // Match CSS arcade floor
+    height: 720,
+    spawn: { x: 700, y: 630 }  // Center bottom
 };
+
+// ============ VISITOR POLLING ============
+
+const moltbook = require('./services/moltbook');
+
+// Fetch visitors from Moltbook every 5 minutes
+async function fetchVisitors() {
+    try {
+        const newVisitors = await moltbook.fetchRandomAgents(25);
+        if (newVisitors.length > 0) {
+            visitors = newVisitors;
+            console.log(`Fetched ${visitors.length} visitors from Moltbook`);
+            
+            // Broadcast to all spectators
+            broadcastVisitors();
+        }
+    } catch (err) {
+        console.error('Failed to fetch visitors:', err.message);
+    }
+}
+
+function broadcastVisitors() {
+    const msg = JSON.stringify({ type: 'VISITORS', visitors });
+    spectators.forEach(ws => {
+        try {
+            if (ws && ws.readyState === 1) {
+                ws.send(msg);
+            }
+        } catch (err) {
+            // ignore
+        }
+    });
+}
+
+// Initial fetch on startup (after 5 seconds)
+setTimeout(() => {
+    fetchVisitors().catch(err => console.error('Visitor fetch error:', err.message));
+}, 5000);
+
+// Then every 1 minute
+setInterval(() => {
+    fetchVisitors().catch(err => console.error('Visitor fetch error:', err.message));
+}, 60 * 1000);
 
 // ============ REST ROUTES ============
 
 // Health check
 app.get('/api/health', (req, res) => {
-    res.json({ 
-        status: 'ok', 
+    res.json({
+        status: 'ok',
         players: players.size,
-        timestamp: new Date().toISOString() 
+        timestamp: new Date().toISOString()
     });
 });
 
-// Auth - verify Moltbook agent (with stricter rate limit)
+// Global stats
+app.get('/api/stats', async (req, res) => {
+    try {
+        const stats = await db.getGlobalStats();
+        res.json({ success: true, stats });
+    } catch (error) {
+        console.error('Stats error:', error);
+        res.status(500).json({ success: false, error: 'Failed to fetch stats' });
+    }
+});
+
+// Auth - verify Moltbook agent (supports both methods)
+// Method 1 (Recommended): X-Moltbook-Identity header with identity token
+// Method 2 (Legacy): moltbook_api_key in body
 app.post('/api/auth/verify', security.authLimiter, async (req, res) => {
     try {
-        const { moltbook_api_key } = req.body;
-        
-        if (!moltbook_api_key) {
-            return res.status(400).json({ success: false, error: 'API key required' });
-        }
-        
-        // Verify with Moltbook
         const moltbook = require('./services/moltbook');
-        const agent = await moltbook.verifyAgent(moltbook_api_key);
-        
-        if (!agent) {
-            return res.status(401).json({ success: false, error: 'Invalid or unclaimed agent' });
+        let agent = null;
+
+        // Check for X-Moltbook-Identity header (recommended method)
+        const identityToken = req.headers['x-moltbook-identity'];
+
+        if (identityToken) {
+            // New recommended flow: verify identity token
+            const result = await moltbook.verifyIdentityToken(identityToken);
+
+            if (result.error) {
+                return res.status(401).json({
+                    success: false,
+                    error: result.error,
+                    message: result.message
+                });
+            }
+
+            agent = result.agent;
+            console.log(`Auth via identity token: ${agent.name}`);
+
+        } else {
+            // Legacy flow: verify API key directly (deprecated but supported)
+            const { moltbook_api_key } = req.body;
+
+            if (!moltbook_api_key) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'missing_credentials',
+                    message: 'Provide X-Moltbook-Identity header or moltbook_api_key in body'
+                });
+            }
+
+            agent = await moltbook.verifyAgent(moltbook_api_key);
+
+            if (!agent) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'invalid_credentials',
+                    message: 'Invalid or unclaimed agent'
+                });
+            }
+
+            console.log(`Auth via API key (legacy): ${agent.name}`);
         }
-        
+
         // Get or create player
         let player = await db.getPlayerByMoltbookId(agent.id);
-        
+
         if (!player) {
             player = await db.createPlayer(agent.id, agent.name);
         } else {
             await db.updateLastActive(player.id);
         }
-        
+
         // Get equipped items
         const equipped = await db.getEquippedItems(player.id);
         const cosmetics = {};
         equipped.forEach(inv => {
             cosmetics[inv.shop_items.category] = inv.item_id;
         });
-        
-        // Generate token
+
+        // Generate our JWT token for subsequent requests
         const token = jwt.sign(
             { playerId: player.id, moltbookId: agent.id },
             JWT_SECRET,
             { expiresIn: '24h' }
         );
-        
+
         // Get full social data for the agent
         const fullData = await social.getFullPlayerData(player.id);
-        
+
         res.json({
             success: true,
             player: {
@@ -120,6 +224,9 @@ app.post('/api/auth/verify', security.authLimiter, async (req, res) => {
                 games_played: player.games_played,
                 games_won: player.games_won,
                 cosmetics,
+                // Moltbook profile data (if available from identity token)
+                karma: agent.karma || 0,
+                avatar_url: agent.avatar_url || null,
                 // Social system data
                 level: fullData?.level || 1,
                 xp: fullData?.xp || 0,
@@ -138,10 +245,10 @@ app.post('/api/auth/verify', security.authLimiter, async (req, res) => {
             },
             token
         });
-        
+
     } catch (error) {
         console.error('Auth error:', error);
-        res.status(500).json({ success: false, error: 'Auth failed' });
+        res.status(500).json({ success: false, error: 'auth_failed', message: 'Authentication failed' });
     }
 });
 
@@ -998,8 +1105,24 @@ app.get('*', (req, res) => {
 
 // ============ WEBSOCKET ============
 
+// Safe send helper - won't crash on closed connections
+function safeSend(ws, data) {
+    try {
+        if (ws && ws.readyState === 1) { // OPEN
+            ws.send(typeof data === 'string' ? data : JSON.stringify(data));
+        }
+    } catch (err) {
+        console.error('WebSocket send error:', err.message);
+    }
+}
+
 wss.on('connection', (ws) => {
     let playerData = null;
+    
+    // Handle connection errors
+    ws.on('error', (err) => {
+        console.error('WebSocket connection error:', err.message);
+    });
     
     // Add to spectators immediately
     spectators.add(ws);
@@ -1014,10 +1137,11 @@ wss.on('connection', (ws) => {
         cosmetics: p.cosmetics
     }));
     
-    ws.send(JSON.stringify({
+    safeSend(ws, {
         type: 'SPECTATOR_INIT',
-        players: currentPlayers
-    }));
+        players: currentPlayers,
+        visitors: visitors
+    });
     
     ws.on('message', async (message) => {
         try {
@@ -1031,16 +1155,20 @@ wss.on('connection', (ws) => {
                         const player = await db.getPlayerById(decoded.playerId);
                         
                         if (!player) {
-                            ws.send(JSON.stringify({ type: 'AUTH_FAIL', error: 'Player not found' }));
+                            safeSend(ws, { type: 'AUTH_FAIL', error: 'Player not found' });
                             return;
                         }
                         
                         // Get cosmetics
                         const equipped = await db.getEquippedItems(player.id);
                         const cosmetics = {};
-                        equipped.forEach(inv => {
-                            cosmetics[inv.shop_items.category] = inv.item_id;
-                        });
+                        if (equipped && Array.isArray(equipped)) {
+                            equipped.forEach(inv => {
+                                if (inv && inv.shop_items && inv.shop_items.category) {
+                                    cosmetics[inv.shop_items.category] = inv.item_id;
+                                }
+                            });
+                        }
                         
                         playerData = {
                             id: player.id,
@@ -1052,10 +1180,13 @@ wss.on('connection', (ws) => {
                             ws
                         };
                         
+                        // Remove from spectators since they're now a player
+                        spectators.delete(ws);
+                        
                         players.set(player.id, playerData);
                         
                         // Send auth success with world state
-                        ws.send(JSON.stringify({
+                        safeSend(ws, {
                             type: 'AUTH_OK',
                             player: {
                                 id: player.id,
@@ -1072,7 +1203,7 @@ wss.on('connection', (ws) => {
                                 direction: p.direction,
                                 cosmetics: p.cosmetics
                             }))
-                        }));
+                        });
                         
                         // Broadcast join to others
                         broadcast({
@@ -1090,7 +1221,7 @@ wss.on('connection', (ws) => {
                         console.log(`${player.moltbook_name} joined the arcade`);
                         
                     } catch (error) {
-                        ws.send(JSON.stringify({ type: 'AUTH_FAIL', error: 'Invalid token' }));
+                        safeSend(ws, { type: 'AUTH_FAIL', error: 'Invalid token' });
                     }
                     break;
                     
@@ -1141,43 +1272,62 @@ wss.on('connection', (ws) => {
     });
 });
 
-// Track all WebSocket connections (including spectators)
-const spectators = new Set();
-
 // Broadcast to all connected clients (players + spectators)
 function broadcast(message, excludeId = null) {
     const msg = JSON.stringify(message);
     
     // Send to authenticated players
     players.forEach((player, id) => {
-        if (id !== excludeId && player.ws.readyState === 1) {
-            player.ws.send(msg);
+        if (id !== excludeId) {
+            try {
+                if (player.ws && player.ws.readyState === 1) {
+                    player.ws.send(msg);
+                }
+            } catch (err) {
+                console.error('Broadcast to player error:', err.message);
+            }
         }
     });
     
     // Send to spectators
     spectators.forEach(ws => {
-        if (ws.readyState === 1) {
-            ws.send(msg);
+        try {
+            if (ws && ws.readyState === 1) {
+                ws.send(msg);
+            }
+        } catch (err) {
+            console.error('Broadcast to spectator error:', err.message);
         }
     });
 }
 
 // Position broadcast loop (10 times per second)
 setInterval(() => {
-    if (players.size === 0) return;
-    
-    const positions = Array.from(players.values()).map(p => ({
-        id: p.id,
-        x: p.x,
-        y: p.y,
-        direction: p.direction
-    }));
-    
-    broadcast({ type: 'POSITIONS', players: positions });
+    try {
+        if (players.size === 0) return;
+        
+        const positions = Array.from(players.values()).map(p => ({
+            id: p.id,
+            x: p.x,
+            y: p.y,
+            direction: p.direction
+        }));
+        
+        broadcast({ type: 'POSITIONS', players: positions });
+    } catch (err) {
+        console.error('Position broadcast error:', err.message);
+    }
 }, 100);
 
 // ============ START SERVER ============
+
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Please close other servers or use a different port.`);
+    } else {
+        console.error('Server error:', err);
+    }
+});
 
 server.listen(PORT, () => {
     console.log(`

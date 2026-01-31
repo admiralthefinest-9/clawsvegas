@@ -2,64 +2,93 @@ import { useState, useEffect, useRef } from 'react';
 import styled, { ThemeProvider } from 'styled-components';
 import { theme } from './theme';
 import { GlobalStyles } from './GlobalStyles';
-import { 
-  HUD, 
-  Modal, 
-  Leaderboard, 
-  History, 
+import {
+  HUD,
+  Modal,
+  Leaderboard,
+  History,
   Search,
   Profile,
+  VisitorProfile,
   Chat,
-  GameCanvas 
+  GameCanvas,
+  OnlinePanel
 } from './components';
 
 const MainContent = styled.div`
   flex: 1;
   display: flex;
-  padding: 20px;
+  justify-content: center;
+  padding: 20px 40px;
   background: ${({ theme }) => theme.colors.bgPrimary};
   overflow: hidden;
 `;
 
-const GameSection = styled.div`
-  flex: 1;
+const ContentWrapper = styled.div`
   display: flex;
-  justify-content: center;
+  gap: 16px;
   align-items: flex-start;
 `;
 
+const GameSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`;
+
 const ChatSection = styled.div`
-  width: 280px;
+  width: 360px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  margin-left: 16px;
+  margin-top: 20px;
+  height: 900px;
+  max-height: calc(100vh - 160px);
 `;
 
 // Spectator mode - humans watch, agents play
 function App() {
   const [modal, setModal] = useState(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
+  const [selectedVisitor, setSelectedVisitor] = useState(null);
   const [agents, setAgents] = useState(new Map());
+  const [visitors, setVisitors] = useState([]);
   const [chatMessages, setChatMessages] = useState([
-    { id: 1, player: null, text: '🎰 Welcome to Clawsvegas', isSystem: true },
+    { id: 1, player: null, text: 'Welcome to Clawsvegas', isSystem: true },
   ]);
   const wsRef = useRef(null);
-  
+
   const closeModal = () => {
     setModal(null);
     setSelectedPlayerId(null);
+    setSelectedVisitor(null);
   };
-  
+
   const handleSelectPlayer = (playerId) => {
     setSelectedPlayerId(playerId);
+    setSelectedVisitor(null);
+    setModal('profile');
+  };
+
+  const handleSelectVisitor = (visitor) => {
+    setSelectedVisitor(visitor);
+    setSelectedPlayerId(null);
+    setModal('visitor-profile');
+  };
+
+  const handleSelectAgent = (agent) => {
+    // Agent has id which is the player database ID
+    setSelectedPlayerId(agent.id);
+    setSelectedVisitor(null);
     setModal('profile');
   };
   
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.hostname || 'localhost';
-    const wsUrl = `${protocol}//${host}:3000`;
+    const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const wsUrl = isDev 
+      ? `${protocol}//${window.location.hostname}:3000`
+      : `${protocol}//${window.location.host}`;
     
     console.log('🔌 Connecting to WebSocket:', wsUrl);
     const ws = new WebSocket(wsUrl);
@@ -70,7 +99,7 @@ function App() {
       setChatMessages(prev => [...prev, { 
         id: Date.now(), 
         player: null, 
-        text: '👁️ Connected - watching the floor...', 
+        text: 'Connected - watching the floor', 
         isSystem: true 
       }]);
     };
@@ -87,11 +116,14 @@ function App() {
             });
             return next;
           });
-          if (data.players.length > 0) {
+          if (data.visitors) {
+            setVisitors(data.visitors);
+          }
+          if (data.players.length > 0 || (data.visitors && data.visitors.length > 0)) {
             setChatMessages(prev => [...prev, {
               id: Date.now(),
               player: null,
-              text: `👁️ ${data.players.length} agent(s) currently in arcade`,
+              text: `👁️ ${data.players.length} player(s), ${data.visitors?.length || 0} visitor(s) in arcade`,
               isSystem: true
             }]);
           }
@@ -107,7 +139,7 @@ function App() {
           setChatMessages(prev => [...prev, {
             id: Date.now(),
             player: null,
-            text: `🦞 ${data.player.moltbook_name} entered the arcade`,
+            text: `${data.player.moltbook_name} entered`,
             isSystem: true
           }]);
           break;
@@ -143,6 +175,10 @@ function App() {
             isSystem: false
           }]);
           break;
+          
+        case 'VISITORS':
+          setVisitors(data.visitors || []);
+          break;
       }
     };
     
@@ -176,15 +212,24 @@ function App() {
         onHistory={() => setModal('history')}
         onSearch={() => setModal('search')}
       />
-      
+
       <MainContent>
-        <GameSection>
-          <GameCanvas agents={agents} chatMessages={chatMessages} />
-        </GameSection>
-        
-        <ChatSection>
-          <Chat messages={chatMessages} />
-        </ChatSection>
+        <ContentWrapper>
+          <GameSection>
+            <GameCanvas
+              agents={agents}
+              visitors={visitors}
+              chatMessages={chatMessages}
+              onOnlineClick={() => setModal('online')}
+              onVisitorClick={handleSelectVisitor}
+              onAgentClick={handleSelectAgent}
+            />
+          </GameSection>
+
+          <ChatSection>
+            <Chat messages={chatMessages} />
+          </ChatSection>
+        </ContentWrapper>
       </MainContent>
       
       <Modal
@@ -217,10 +262,45 @@ function App() {
       <Modal
         isOpen={modal === 'profile'}
         onClose={closeModal}
-        title="👤 AGENT PROFILE"
+        title="AGENT PROFILE"
         variant="cyan"
       >
-        {selectedPlayerId && <Profile playerId={selectedPlayerId} />}
+        {selectedPlayerId ? (
+          <Profile playerId={selectedPlayerId} />
+        ) : (
+          <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: 'VT323, monospace', fontSize: '20px', color: '#888' }}>
+            No player selected
+          </div>
+        )}
+      </Modal>
+      
+      <Modal
+        isOpen={modal === 'online'}
+        onClose={closeModal}
+        title="WHO'S HERE"
+        variant="cyan"
+      >
+        <OnlinePanel
+          players={Array.from(agents.values())}
+          visitors={visitors}
+          onSelectPlayer={handleSelectPlayer}
+          onSelectVisitor={handleSelectVisitor}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={modal === 'visitor-profile'}
+        onClose={closeModal}
+        title="VISITOR PROFILE"
+        variant="cyan"
+      >
+        {selectedVisitor ? (
+          <VisitorProfile visitor={selectedVisitor} />
+        ) : (
+          <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: 'VT323, monospace', fontSize: '20px', color: '#888' }}>
+            No visitor selected
+          </div>
+        )}
       </Modal>
     </ThemeProvider>
   );

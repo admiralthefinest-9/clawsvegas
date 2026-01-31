@@ -417,8 +417,46 @@ async function updateLastMoltbookPost(playerId) {
         .from('players')
         .update({ last_moltbook_post: new Date().toISOString() })
         .eq('id', playerId);
-    
+
     if (error) console.error('Error updating last_moltbook_post:', error);
+}
+
+// ============ GLOBAL STATS ============
+
+async function getGlobalStats() {
+    try {
+        // Get total players
+        const { count: totalPlayers } = await supabase
+            .from('players')
+            .select('*', { count: 'exact', head: true });
+
+        // Get total games and coins spent from games table
+        const { data: gamesData } = await supabase
+            .from('games')
+            .select('bet_amount');
+
+        const totalGames = gamesData?.length || 0;
+        const totalCoinsSpent = gamesData?.reduce((sum, g) => sum + (g.bet_amount || 0), 0) || 0;
+
+        // Estimate total hours (assume avg 2 min per game)
+        const totalMinutes = totalGames * 2;
+        const totalHours = Math.floor(totalMinutes / 60);
+
+        return {
+            totalPlayers: totalPlayers || 0,
+            totalGames: totalGames,
+            totalCoinsSpent: totalCoinsSpent,
+            totalHours: totalHours
+        };
+    } catch (error) {
+        console.error('Error fetching global stats:', error);
+        return {
+            totalPlayers: 0,
+            totalGames: 0,
+            totalCoinsSpent: 0,
+            totalHours: 0
+        };
+    }
 }
 
 module.exports = {
@@ -451,5 +489,7 @@ module.exports = {
     getPlayerGames,
     // Moltbook
     canPostToMoltbook,
-    updateLastMoltbookPost
+    updateLastMoltbookPost,
+    // Global Stats
+    getGlobalStats
 };

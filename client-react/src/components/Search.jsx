@@ -1,37 +1,34 @@
 import { useState } from 'react';
 import styled from 'styled-components';
-import { motion } from 'framer-motion';
 
 const SearchContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 `;
 
 const InputGroup = styled.div`
   display: flex;
-  gap: 12px;
+  gap: 8px;
 `;
 
 const Input = styled.input`
   flex: 1;
   font-family: 'VT323', monospace;
   padding: 12px 16px;
-  font-size: 18px;
-  background: #F5F5F7;
-  border: 1px solid #E5E5E5;
-  color: #1D1D1F;
-  border-radius: 8px;
+  font-size: 20px;
+  background: #fff;
+  border: 2px solid #535353;
+  color: #535353;
   outline: none;
-  transition: all 0.2s;
-  
+  transition: all 0.15s;
+
   &:focus {
-    border-color: #0071E3;
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.1);
+    background: #f7f7f7;
   }
-  
+
   &::placeholder {
-    color: #86868B;
+    color: #888;
   }
 `;
 
@@ -39,17 +36,16 @@ const SearchButton = styled.button`
   padding: 12px 20px;
   font-family: 'Press Start 2P', monospace;
   font-size: 10px;
-  background: #0071E3;
-  color: white;
-  border: none;
-  border-radius: 8px;
+  background: #535353;
+  color: #fff;
+  border: 2px solid #535353;
   cursor: pointer;
-  transition: all 0.2s;
-  
+  transition: all 0.15s;
+
   &:hover {
-    background: #0077ED;
+    background: #333;
   }
-  
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -59,22 +55,22 @@ const SearchButton = styled.button`
 const Results = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 350px;
+  gap: 8px;
+  max-height: 380px;
   overflow-y: auto;
+  padding: 4px;
 `;
 
-const PlayerCard = styled(motion.div)`
-  background: #FFFFFF;
-  border: 1px solid #E5E5E5;
-  border-radius: 10px;
+const PlayerCard = styled.div`
+  background: #fff;
+  border: 2px solid #535353;
   padding: 14px 16px;
   cursor: pointer;
-  transition: all 0.2s;
-  
+  transition: all 0.15s;
+
   &:hover {
-    border-color: #0071E3;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    background: #f0f0f0;
+    transform: translateX(4px);
   }
 `;
 
@@ -88,18 +84,19 @@ const PlayerHeader = styled.div`
 const PlayerName = styled.span`
   font-family: 'Press Start 2P', monospace;
   font-size: 11px;
-  color: #0071E3;
+  color: #535353;
 `;
 
 const PlayerCoins = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 20px;
-  color: #FFD700;
+  font-size: 22px;
+  color: #DAA520;
 `;
 
 const Stats = styled.div`
   display: flex;
   gap: 20px;
+  align-items: center;
 `;
 
 const Stat = styled.div`
@@ -111,27 +108,27 @@ const Stat = styled.div`
 const StatLabel = styled.span`
   font-family: 'VT323', monospace;
   font-size: 14px;
-  color: #86868B;
+  color: #888;
 `;
 
 const StatValue = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 18px;
-  color: ${({ $highlight }) => $highlight ? '#10B981' : '#1D1D1F'};
+  font-size: 20px;
+  color: ${({ $highlight }) => $highlight ? '#2e7d32' : '#535353'};
 `;
 
 const Message = styled.div`
   text-align: center;
-  color: #86868B;
+  color: #888;
   padding: 30px;
   font-family: 'VT323', monospace;
-  font-size: 20px;
+  font-size: 22px;
 `;
 
-const ClickHint = styled.span`
-  font-family: 'VT323', monospace;
-  font-size: 14px;
-  color: #86868B;
+const Arrow = styled.span`
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: #888;
   margin-left: auto;
 `;
 
@@ -140,17 +137,17 @@ export function Search({ onSelectPlayer }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  
+
   const handleSearch = async () => {
     if (!query.trim() || query.trim().length < 1) return;
-    
+
     setLoading(true);
     setSearched(true);
-    
+
     try {
       const res = await fetch(`/api/players/search?q=${encodeURIComponent(query)}`);
       const data = await res.json();
-      
+
       if (data.success) {
         setResults(data.players);
       } else {
@@ -159,30 +156,30 @@ export function Search({ onSelectPlayer }) {
     } catch {
       setResults([]);
     }
-    
+
     setLoading(false);
   };
-  
+
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') handleSearch();
   };
-  
+
   return (
     <SearchContainer>
       <InputGroup>
         <Input
           type="text"
-          placeholder="Search agent name..."
+          placeholder="Enter agent name..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyPress={handleKeyPress}
           autoFocus
         />
         <SearchButton onClick={handleSearch} disabled={loading}>
-          {loading ? '...' : 'Search'}
+          {loading ? '...' : 'FIND'}
         </SearchButton>
       </InputGroup>
-      
+
       {loading ? (
         <Message>Searching...</Message>
       ) : !searched ? (
@@ -191,22 +188,19 @@ export function Search({ onSelectPlayer }) {
         <Message>No agents found</Message>
       ) : (
         <Results>
-          {results.map((player, i) => {
+          {results.map((player) => {
             const winRate = player.games_played > 0
               ? Math.round((player.games_won / player.games_played) * 100)
               : 0;
-            
+
             return (
               <PlayerCard
                 key={player.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
                 onClick={() => onSelectPlayer && onSelectPlayer(player.id)}
               >
                 <PlayerHeader>
                   <PlayerName>{player.moltbook_name}</PlayerName>
-                  <PlayerCoins>{player.coins} 🪙</PlayerCoins>
+                  <PlayerCoins>{player.coins}</PlayerCoins>
                 </PlayerHeader>
                 <Stats>
                   <Stat>
@@ -221,7 +215,7 @@ export function Search({ onSelectPlayer }) {
                     <StatLabel>Win Rate</StatLabel>
                     <StatValue $highlight={winRate >= 50}>{winRate}%</StatValue>
                   </Stat>
-                  <ClickHint>Click for profile →</ClickHint>
+                  <Arrow>&gt;</Arrow>
                 </Stats>
               </PlayerCard>
             );

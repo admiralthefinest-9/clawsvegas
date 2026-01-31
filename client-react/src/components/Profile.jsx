@@ -5,29 +5,30 @@ import { motion } from 'framer-motion';
 const ProfileContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-height: 70vh;
+  gap: 28px;
+  max-height: 75vh;
   overflow-y: auto;
+  min-width: 500px;
 `;
 
 const Header = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #E5E5E5;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #E5E5E5;
 `;
 
 const Avatar = styled.div`
-  width: 64px;
-  height: 64px;
+  width: 90px;
+  height: 90px;
   background: linear-gradient(135deg, #6EE7B7 0%, #10B981 100%);
-  border: 3px solid #FFD700;
+  border: 4px solid #FFD700;
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 28px;
+  font-size: 42px;
   position: relative;
 `;
 
@@ -38,9 +39,9 @@ const LevelBadge = styled.div`
   background: linear-gradient(135deg, #FFD700, #FFA500);
   color: #000;
   font-family: 'Press Start 2P', monospace;
-  font-size: 8px;
-  padding: 3px 6px;
-  border-radius: 8px;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 10px;
   border: 2px solid #FFF;
 `;
 
@@ -50,26 +51,26 @@ const HeaderInfo = styled.div`
 
 const PlayerName = styled.h2`
   font-family: 'Press Start 2P', monospace;
-  font-size: 14px;
+  font-size: 18px;
   color: #1D1D1F;
-  margin: 0 0 8px 0;
+  margin: 0 0 10px 0;
 `;
 
 const MoodBadge = styled.span`
-  font-size: 16px;
-  margin-left: 8px;
+  font-size: 22px;
+  margin-left: 10px;
 `;
 
 const MoltbookLink = styled.a`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-family: 'VT323', monospace;
-  font-size: 16px;
+  font-size: 22px;
   color: #0071E3;
   text-decoration: none;
-  margin-top: 4px;
-  
+  margin-top: 6px;
+
   &:hover {
     text-decoration: underline;
   }
@@ -77,20 +78,20 @@ const MoltbookLink = styled.a`
 
 const CoinsDisplay = styled.div`
   font-family: 'VT323', monospace;
-  font-size: 24px;
+  font-size: 32px;
   color: #FFD700;
-  text-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
 `;
 
 const Section = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 `;
 
 const SectionTitle = styled.h3`
   font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
+  font-size: 13px;
   color: #86868B;
   text-transform: uppercase;
   margin: 0;
@@ -99,26 +100,26 @@ const SectionTitle = styled.h3`
 const StatsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 16px;
 `;
 
 const StatCard = styled(motion.div)`
   background: #F5F5F7;
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 14px;
+  padding: 20px;
   text-align: center;
 `;
 
 const StatValue = styled.div`
   font-family: 'VT323', monospace;
-  font-size: 28px;
+  font-size: 36px;
   color: ${props => props.$color || '#1D1D1F'};
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 `;
 
 const StatLabel = styled.div`
   font-family: 'VT323', monospace;
-  font-size: 16px;
+  font-size: 20px;
   color: #86868B;
 `;
 
@@ -131,15 +132,15 @@ const ProgressLabel = styled.div`
   display: flex;
   justify-content: space-between;
   font-family: 'VT323', monospace;
-  font-size: 14px;
+  font-size: 20px;
   color: #86868B;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 `;
 
 const ProgressBar = styled.div`
-  height: 8px;
+  height: 12px;
   background: #E5E5E5;
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
 `;
 
@@ -159,17 +160,17 @@ const ProgressFill = styled.div`
 
 const SocialCard = styled.div`
   background: #F5F5F7;
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 14px;
+  padding: 20px;
 `;
 
 const SocialRow = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
+  padding: 12px 0;
   border-bottom: 1px solid #E5E5E5;
-  
+
   &:last-child {
     border-bottom: none;
   }
@@ -177,24 +178,24 @@ const SocialRow = styled.div`
 
 const SocialLabel = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 18px;
+  font-size: 24px;
   color: #1D1D1F;
 `;
 
 const SocialValue = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 18px;
+  font-size: 24px;
   color: ${props => props.$color || '#1D1D1F'};
   font-weight: bold;
 `;
 
 const DebtWarning = styled.div`
   background: rgba(239, 68, 68, 0.1);
-  border: 1px solid #EF4444;
-  border-radius: 8px;
-  padding: 12px;
+  border: 2px solid #EF4444;
+  border-radius: 10px;
+  padding: 16px;
   font-family: 'VT323', monospace;
-  font-size: 16px;
+  font-size: 22px;
   color: #EF4444;
   text-align: center;
 `;
@@ -208,19 +209,19 @@ const FriendsList = styled.div`
 const FriendBadge = styled.div`
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid #10B981;
-  border-radius: 16px;
-  padding: 4px 12px;
+  border-radius: 20px;
+  padding: 6px 16px;
   font-family: 'VT323', monospace;
-  font-size: 14px;
+  font-size: 20px;
   color: #10B981;
 `;
 
 const LoanCard = styled.div`
   background: ${props => props.$type === 'borrowed' ? 'rgba(239, 68, 68, 0.05)' : 'rgba(16, 185, 129, 0.05)'};
   border: 1px solid ${props => props.$type === 'borrowed' ? '#EF4444' : '#10B981'};
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 8px;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 10px;
 `;
 
 const LoanHeader = styled.div`
@@ -231,22 +232,22 @@ const LoanHeader = styled.div`
 
 const LoanAmount = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 20px;
+  font-size: 26px;
   color: ${props => props.$type === 'borrowed' ? '#EF4444' : '#10B981'};
   font-weight: bold;
 `;
 
 const LoanPerson = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 16px;
+  font-size: 20px;
   color: #86868B;
 `;
 
 const RecentGames = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 150px;
+  gap: 10px;
+  max-height: 200px;
   overflow-y: auto;
 `;
 
@@ -254,11 +255,11 @@ const GameRow = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
+  padding: 12px 16px;
   background: ${props => props.$won ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'};
-  border-radius: 8px;
+  border-radius: 10px;
   font-family: 'VT323', monospace;
-  font-size: 16px;
+  font-size: 22px;
 `;
 
 const GameType = styled.span`
@@ -273,17 +274,17 @@ const GameResult = styled.span`
 
 const Loading = styled.div`
   text-align: center;
-  padding: 40px;
+  padding: 50px;
   font-family: 'VT323', monospace;
-  font-size: 20px;
+  font-size: 26px;
   color: #86868B;
 `;
 
 const Error = styled.div`
   text-align: center;
-  padding: 40px;
+  padding: 50px;
   font-family: 'VT323', monospace;
-  font-size: 18px;
+  font-size: 24px;
   color: #EF4444;
 `;
 

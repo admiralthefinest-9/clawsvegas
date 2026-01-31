@@ -1,69 +1,70 @@
 import { useState, useEffect } from 'react';
 import styled from 'styled-components';
-import { motion } from 'framer-motion';
 
 const Filters = styled.div`
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
-  justify-content: center;
 `;
 
 const FilterBtn = styled.button`
-  font-family: 'VT323', monospace;
-  padding: 8px 14px;
-  font-size: 16px;
-  border: 1px solid ${({ $active }) => $active ? '#0071E3' : '#E5E5E5'};
-  background: ${({ $active }) => $active ? '#0071E3' : '#FFFFFF'};
-  color: ${({ $active }) => $active ? '#FFFFFF' : '#1D1D1F'};
+  font-family: 'Press Start 2P', monospace;
+  padding: 10px 14px;
+  font-size: 8px;
+  border: 2px solid #535353;
+  background: ${({ $active }) => $active ? '#535353' : '#fff'};
+  color: ${({ $active }) => $active ? '#fff' : '#535353'};
   cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s;
-  
+  transition: all 0.15s;
+
   &:hover {
-    border-color: #0071E3;
+    background: ${({ $active }) => $active ? '#535353' : '#f0f0f0'};
   }
 `;
 
-const List = styled.div`
+const Container = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 350px;
+  max-height: 380px;
   overflow-y: auto;
+  padding: 4px;
 `;
 
-const Row = styled(motion.div)`
+const Row = styled.div`
   display: flex;
   align-items: center;
   padding: 10px 14px;
-  background: ${({ $won }) => $won ? 'rgba(16, 185, 129, 0.06)' : 'rgba(239, 68, 68, 0.06)'};
-  border: 1px solid #E5E5E5;
-  border-radius: 8px;
+  background: ${({ $won }) => $won ? '#e8f5e9' : '#ffebee'};
+  border: 2px solid #535353;
   gap: 12px;
   cursor: pointer;
-  transition: all 0.2s;
-  
+  transition: all 0.15s;
+
   &:hover {
-    border-color: #0071E3;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transform: translateX(4px);
   }
 `;
 
 const GameType = styled.span`
-  font-family: 'VT323', monospace;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  width: 80px;
+  color: #535353;
+  text-transform: uppercase;
+`;
+
+const GameIcon = styled.span`
   font-size: 16px;
-  width: 100px;
-  color: #1D1D1F;
-  text-transform: capitalize;
+  margin-right: 6px;
 `;
 
 const PlayerName = styled.span`
   flex: 1;
   font-family: 'VT323', monospace;
-  color: #0071E3;
-  font-size: 18px;
+  color: #535353;
+  font-size: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -71,27 +72,27 @@ const PlayerName = styled.span`
 
 const Result = styled.span`
   font-family: 'VT323', monospace;
-  font-size: 18px;
-  color: ${({ $won }) => $won ? '#10B981' : '#EF4444'};
+  font-size: 20px;
+  color: ${({ $won }) => $won ? '#2e7d32' : '#c62828'};
   font-weight: bold;
-  min-width: 60px;
+  min-width: 70px;
   text-align: right;
 `;
 
 const Time = styled.span`
   font-family: 'VT323', monospace;
-  color: #86868B;
-  font-size: 14px;
+  color: #888;
+  font-size: 16px;
   min-width: 60px;
   text-align: right;
 `;
 
 const Loading = styled.div`
   text-align: center;
-  color: #86868B;
+  color: #888;
   padding: 40px;
   font-family: 'VT323', monospace;
-  font-size: 20px;
+  font-size: 24px;
 `;
 
 const gameEmojis = {
@@ -102,18 +103,18 @@ const gameEmojis = {
 };
 
 const filters = [
-  { key: '', label: 'All' },
-  { key: 'coinflip', label: '🪙 Coin Flip' },
-  { key: 'slots', label: '🎰 Slots' },
-  { key: 'dice', label: '🎲 Dice' },
-  { key: 'blackjack', label: '🃏 Blackjack' },
+  { key: '', label: 'ALL' },
+  { key: 'coinflip', label: 'COIN' },
+  { key: 'slots', label: 'SLOTS' },
+  { key: 'dice', label: 'DICE' },
+  { key: 'blackjack', label: 'CARDS' },
 ];
 
 export function History({ onSelectPlayer }) {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
-  
+
   useEffect(() => {
     setLoading(true);
     const url = filter ? `/api/games/recent?type=${filter}` : '/api/games/recent';
@@ -127,7 +128,7 @@ export function History({ onSelectPlayer }) {
       })
       .catch(() => setLoading(false));
   }, [filter]);
-  
+
   return (
     <>
       <Filters>
@@ -141,38 +142,36 @@ export function History({ onSelectPlayer }) {
           </FilterBtn>
         ))}
       </Filters>
-      
+
       {loading ? (
         <Loading>Loading...</Loading>
       ) : !games.length ? (
         <Loading>No games played yet!</Loading>
       ) : (
-        <List>
-          {games.map((game, i) => (
+        <Container>
+          {games.map((game) => (
             <Row
               key={game.id}
               $won={game.won}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.02 }}
               onClick={() => game.player_id && onSelectPlayer && onSelectPlayer(game.player_id)}
             >
               <GameType>
-                {gameEmojis[game.game_type] || '🎮'} {game.game_type}
+                <GameIcon>{gameEmojis[game.game_type] || '🎮'}</GameIcon>
+                {game.game_type}
               </GameType>
               <PlayerName>{game.player_name || 'Unknown'}</PlayerName>
               <Result $won={game.won}>
                 {game.won ? `+${game.payout - game.bet_amount}` : `-${game.bet_amount}`}
               </Result>
               <Time>
-                {new Date(game.played_at).toLocaleTimeString([], { 
-                  hour: '2-digit', 
-                  minute: '2-digit' 
+                {new Date(game.played_at).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit'
                 })}
               </Time>
             </Row>
           ))}
-        </List>
+        </Container>
       )}
     </>
   );

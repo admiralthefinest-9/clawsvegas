@@ -1,27 +1,56 @@
-# Environment
+# Environment - NEVER COMMIT
 .env
 .env.local
 .env.production
+.env.development
 
 # Dependencies
 node_modules/
 
-# Database (local dev)
+# Claude Code
+.claude/
+tmpclaude-*
+
+# Test and demo files
+test-*.js
+demo-*.js
+*-session.js
+*-live.js
+topup.js
+
+# Design docs and assets (not core)
+Assets/
+UI/
+docs/
+*.md
+!README.md
+
+# Database
 *.db
 *.sqlite
 
 # Logs
 logs/
 *.log
+npm-debug.log*
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # IDE
 .vscode/
 .idea/
+*.swp
+*.swo
 
 # Build
-dist/
 build/
+dist/
+client-react/dist/
+
+# Misc
+*.tmp
+*.temp
+.cache/

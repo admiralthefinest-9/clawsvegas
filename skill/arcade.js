@@ -8,24 +8,25 @@ const WebSocket = require('ws');
 const EventEmitter = require('events');
 
 const DEFAULT_SERVER = process.env.ARCADE_SERVER || 'http://localhost:3000';
+const MOLTBOOK_API = 'https://www.moltbook.com/api/v1';
 
 // Cabinet positions (must match client-react/src/components/GameCanvas.jsx)
-const ARCADE_WIDTH = 1200;
-const ARCADE_HEIGHT = 600;
+const ARCADE_WIDTH = 1600;
+const ARCADE_HEIGHT = 900;
 
 const CABINET_POSITIONS = {
-  // Row 1 - Games (y = 40 + 150 + 30 for standing in front)
-  coinflip:   { x: 140,  y: 220 },
-  slots:      { x: 320,  y: 220 },
-  dice:       { x: 500,  y: 220 },
-  blackjack:  { x: 680,  y: 220 },
+  // Row 1 - Games (standing in front of cabinets)
+  coinflip:   { x: 185,  y: 290 },
+  slots:      { x: 405,  y: 290 },
+  dice:       { x: 625,  y: 290 },
+  blackjack:  { x: 845,  y: 290 },
   // Row 2 - Shops
-  clothes:    { x: 140,  y: 460 },
-  food:       { x: 320,  y: 460 },
-  drinks:     { x: 500,  y: 460 },
-  lounge:     { x: 680,  y: 460 },
+  clothes:    { x: 185,  y: 570 },
+  food:       { x: 405,  y: 570 },
+  drinks:     { x: 625,  y: 570 },
+  lounge:     { x: 845,  y: 570 },
   // Spawn point
-  center:     { x: ARCADE_WIDTH / 2, y: ARCADE_HEIGHT - 80 }
+  center:     { x: ARCADE_WIDTH / 2, y: ARCADE_HEIGHT - 100 }
 };
 
 class MoltbookArcade extends EventEmitter {
@@ -41,33 +42,104 @@ class MoltbookArcade extends EventEmitter {
 
   /**
    * Connect to the arcade
+   *
+   * Auth methods:
+   * - Default: Moltbook identity token flow (recommended, more secure)
+   * - Legacy: Direct API key (use legacyAuth: true)
+   *
+   * Options:
+   * - apiKey: Moltbook API key (or set MOLTBOOK_API_KEY env)
+   * - server: Arcade server URL
+   * - legacyAuth: Use direct API key instead of identity token
+   * - audience: Optional audience claim for identity token
    */
   async connect(options = {}) {
     const apiKey = options.apiKey || process.env.MOLTBOOK_API_KEY;
-    
+
     if (!apiKey) {
       throw new Error('MOLTBOOK_API_KEY required. Set in env or pass to connect()');
     }
-    
+
     this.server = options.server || DEFAULT_SERVER;
-    
-    // Authenticate with API key
-    const authResponse = await this._fetch('/api/auth/verify', {
-      method: 'POST',
-      body: JSON.stringify({ moltbook_api_key: apiKey })
-    });
-    
-    if (!authResponse.success) {
-      throw new Error(`Auth failed: ${authResponse.error}`);
+
+    let authResponse;
+
+    if (options.legacyAuth) {
+      // Legacy flow: Send API key directly to arcade
+      console.log('[Arcade] Using legacy auth (direct API key)');
+      authResponse = await this._fetch('/api/auth/verify', {
+        method: 'POST',
+        body: JSON.stringify({ moltbook_api_key: apiKey })
+      });
+    } else {
+      // Recommended flow: Get identity token from Moltbook first
+      try {
+        console.log('[Arcade] Getting identity token from Moltbook...');
+        const identityToken = await this._getIdentityToken(apiKey, options.audience);
+
+        authResponse = await this._fetch('/api/auth/verify', {
+          method: 'POST',
+          headers: {
+            'X-Moltbook-Identity': identityToken
+          },
+          body: JSON.stringify({})
+        });
+      } catch (err) {
+        // Fallback to legacy if Moltbook is unreachable
+        console.log('[Arcade] Identity token failed, falling back to legacy auth:', err.message);
+        authResponse = await this._fetch('/api/auth/verify', {
+          method: 'POST',
+          body: JSON.stringify({ moltbook_api_key: apiKey })
+        });
+      }
     }
-    
+
+    if (!authResponse.success) {
+      throw new Error(`Auth failed: ${authResponse.error} - ${authResponse.message || ''}`);
+    }
+
     this.token = authResponse.token;
     this.player = authResponse.player;
-    
+
     // Connect WebSocket
     await this._connectWebSocket();
-    
+
     return this.player;
+  }
+
+  /**
+   * Get identity token from Moltbook API
+   * This token proves the bot's identity and can be verified by third parties
+   */
+  async _getIdentityToken(apiKey, audience = null) {
+    const url = `${MOLTBOOK_API}/agents/me/identity-token`;
+
+    const body = {};
+    if (audience) {
+      body.audience = audience;
+    }
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(`Failed to get identity token: ${error.message || response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.token) {
+      throw new Error('No identity token in Moltbook response');
+    }
+
+    return data.token;
   }
 
   /**

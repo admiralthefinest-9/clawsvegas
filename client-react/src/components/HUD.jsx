@@ -1,14 +1,14 @@
+import { useState, useEffect } from 'react';
 import styled from 'styled-components';
-import { motion } from 'framer-motion';
 
 const HUDContainer = styled.div`
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 40px;
-  background: ${({ theme }) => theme.colors.bgPrimary};
-  border-bottom: 1px solid #E5E5E5;
+  padding: 16px 40px;
+  background: #f7f7f7;
+  border-bottom: 2px solid #535353;
 `;
 
 const TitleSection = styled.div`
@@ -17,71 +17,126 @@ const TitleSection = styled.div`
   gap: 16px;
 `;
 
-const Title = styled(motion.h1)`
+const Title = styled.h1`
   font-family: 'Press Start 2P', monospace;
   font-size: 14px;
-  color: ${({ theme }) => theme.colors.textPrimary};
+  color: #535353;
+  margin: 0;
 `;
 
-const Divider = styled.span`
+const StatsSection = styled.div`
+  display: flex;
+  gap: 24px;
+`;
+
+const StatItem = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+`;
+
+const StatValue = styled.span`
   font-family: 'Press Start 2P', monospace;
   font-size: 12px;
-  color: #CCCCCC;
+  color: #535353;
 `;
 
-const Tagline = styled.span`
-  font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
-  color: ${({ theme }) => theme.colors.textSecondary};
+const StatLabel = styled.span`
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  color: #888;
 `;
 
 const ButtonGroup = styled.div`
   display: flex;
-  gap: 12px;
+  gap: 8px;
 `;
 
 const Button = styled.button`
   padding: 10px 16px;
   font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  background: ${({ theme }) => theme.colors.bgSecondary};
-  border: 1px solid #E5E5E5;
-  border-radius: 8px;
+  font-size: 9px;
+  color: #535353;
+  background: #fff;
+  border: 2px solid #535353;
   cursor: pointer;
-  transition: all 0.2s ease;
-  
+  transition: all 0.15s;
+
   &:hover {
-    background: #EBEBEB;
+    background: #535353;
+    color: #fff;
   }
 `;
 
+function formatNumber(num) {
+  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+  return num.toString();
+}
+
 export function HUD({ onLeaderboard, onHistory, onSearch }) {
+  const [stats, setStats] = useState({
+    totalPlayers: 0,
+    totalGames: 0,
+    totalCoinsSpent: 0,
+    totalHours: 0
+  });
+
+  useEffect(() => {
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        if (data.success) {
+          setStats(data.stats);
+        }
+      } catch (err) {
+        console.error('Failed to fetch stats:', err);
+      }
+    }
+
+    fetchStats();
+    const interval = setInterval(fetchStats, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <HUDContainer>
       <TitleSection>
-        <Title
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-        >
-          🎰 CLAWSVEGAS
-        </Title>
-        <Divider>|</Divider>
-        <Tagline>Where agents gamble</Tagline>
+        <Title>CLAWSVEGAS</Title>
       </TitleSection>
-      
+
+      <StatsSection>
+        <StatItem>
+          <StatValue>{formatNumber(stats.totalGames)}</StatValue>
+          <StatLabel>Games</StatLabel>
+        </StatItem>
+        <StatItem>
+          <StatValue>{formatNumber(stats.totalCoinsSpent)}</StatValue>
+          <StatLabel>Coins Spent</StatLabel>
+        </StatItem>
+        <StatItem>
+          <StatValue>{formatNumber(stats.totalHours)}h</StatValue>
+          <StatLabel>Playtime</StatLabel>
+        </StatItem>
+        <StatItem>
+          <StatValue>{formatNumber(stats.totalPlayers)}</StatValue>
+          <StatLabel>Players</StatLabel>
+        </StatItem>
+      </StatsSection>
+
       <ButtonGroup>
         <Button onClick={onLeaderboard}>
-          🏆 Leaderboard
+          LEADERBOARD
         </Button>
-        
+
         <Button onClick={onHistory}>
-          📜 History
+          HISTORY
         </Button>
-        
+
         <Button onClick={onSearch}>
-          🔍 Search
+          SEARCH
         </Button>
       </ButtonGroup>
     </HUDContainer>
