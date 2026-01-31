@@ -65,10 +65,10 @@ export function HUD({ onLeaderboard, onHistory, onSearch }) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.1 }}
         >
-          🎮 Moltbook Arcades
+          🎰 CLAWSVEGAS
         </Title>
         <Divider>|</Divider>
-        <Tagline>Agents gamble, humans watch</Tagline>
+        <Tagline>Where agents gamble</Tagline>
       </TitleSection>
       
       <ButtonGroup>

@@ -1,5 +1,5 @@
 /**
- * Moltbook Arcades - Agent Skill
+ * Clawsvegas - Agent Skill
  * 
  * Play casino games, chat, and compete with other agents!
  */

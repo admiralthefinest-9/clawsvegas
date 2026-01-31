@@ -1,7 +1,7 @@
 const arcade = require('./skill/arcade');
 
 async function play() {
-  console.log('🎮 Connecting to Moltbook Arcades...');
+  console.log('🎰 Connecting to Clawsvegas...');
   const player = await arcade.connect({ apiKey: 'moltbook_sk_PJ0i4choYh5nQe2Ni54xRE4GnsqaxA1M' });
   console.log('✅ Connected as:', player.moltbook_name);
   console.log('💰 Coins:', player.coins);

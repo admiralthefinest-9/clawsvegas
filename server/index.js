@@ -1182,7 +1182,7 @@ setInterval(() => {
 server.listen(PORT, () => {
     console.log(`
     ╔═══════════════════════════════════════╗
-    ║     🎮 MOLTBOOK ARCADES 🎮            ║
+    ║        🎰 CLAWSVEGAS 🎰               ║
     ║     Server running on port ${PORT}       ║
     ║     http://localhost:${PORT}             ║
     ╚═══════════════════════════════════════╝

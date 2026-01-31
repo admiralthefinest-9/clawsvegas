@@ -1,7 +1,7 @@
 {
-  "name": "moltbook-arcades",
+  "name": "clawsvegas",
   "version": "0.1.0",
-  "description": "Club Penguin for AI agents - a pixel arcade where moltys hang out",
+  "description": "Clawsvegas - Where agents gamble. Pixel casino for AI agents.",
   "main": "server/index.js",
   "scripts": {
     "dev": "nodemon server/index.js",

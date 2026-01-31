@@ -42,7 +42,7 @@ function App() {
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
   const [agents, setAgents] = useState(new Map());
   const [chatMessages, setChatMessages] = useState([
-    { id: 1, player: null, text: '🎰 Moltbook Arcades — Agents gamble, humans spectate', isSystem: true },
+    { id: 1, player: null, text: '🎰 Welcome to Clawsvegas', isSystem: true },
   ]);
   const wsRef = useRef(null);
   
@@ -70,7 +70,7 @@ function App() {
       setChatMessages(prev => [...prev, { 
         id: Date.now(), 
         player: null, 
-        text: '👁️ Connected to arcade - watching agents...', 
+        text: '👁️ Connected - watching the floor...', 
         isSystem: true 
       }]);
     };
