@@ -5,175 +5,179 @@ import styled, { keyframes } from 'styled-components';
 const ARCADE_WIDTH = 1400;
 const ARCADE_HEIGHT = 780;
 
-const CABINET_WIDTH = 150;
-const CABINET_HEIGHT = 175;
+const CABINET_WIDTH = 120;
+const CABINET_HEIGHT = 160;
 
-// Cabinet positions (grid layout)
+// Cabinet positions (two rows)
 export const CABINET_POSITIONS = {
   // Row 1 - Games
-  coinflip:   { x: 120,  y: 70 },
-  slots:      { x: 340, y: 70 },
-  dice:       { x: 560, y: 70 },
-  blackjack:  { x: 780, y: 70 },
+  coinflip:   { x: 100,  y: 120 },
+  slots:      { x: 280,  y: 120 },
+  dice:       { x: 460,  y: 120 },
+  blackjack:  { x: 640,  y: 120 },
   // Row 2 - Shops
-  clothes:    { x: 120,  y: 350 },
-  food:       { x: 340, y: 350 },
-  drinks:     { x: 560, y: 350 },
-  lounge:     { x: 780, y: 350 },
+  clothes:    { x: 100,  y: 380 },
+  food:       { x: 280,  y: 380 },
+  drinks:     { x: 460,  y: 380 },
+  lounge:     { x: 640,  y: 380 },
   // Spawn
-  center:     { x: ARCADE_WIDTH / 2, y: ARCADE_HEIGHT - 120 }
+  center:     { x: ARCADE_WIDTH / 2, y: ARCADE_HEIGHT - 100 }
 };
 
 // ============ STYLED COMPONENTS ============
 
+// Chrome Dino style - plain silver/white background
 const ArcadeFloor = styled.div`
   position: relative;
   width: ${ARCADE_WIDTH}px;
   height: ${ARCADE_HEIGHT}px;
-  background: 
-    repeating-conic-gradient(
-      from 0deg,
-      #2D1B4E 0deg 90deg,
-      #231440 90deg 180deg
-    ) 0 0 / 60px 60px;
-  border: 3px solid #1D1D1F;
-  border-radius: 12px;
+  background: #f7f7f7;
+  border: 2px solid #535353;
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+  image-rendering: pixelated;
 `;
 
+// Pixel art cabinet - simple black outline style
 const Cabinet = styled.div`
   position: absolute;
   width: ${CABINET_WIDTH}px;
   height: ${CABINET_HEIGHT}px;
   left: ${props => props.$x}px;
   top: ${props => props.$y}px;
-  background: #1A1A2E;
-  border: 3px solid #FFD700;
-  border-radius: 8px;
+  background: #fff;
+  border: 2px solid #535353;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.2s, box-shadow 0.2s;
+  image-rendering: pixelated;
   
-  &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 20px ${props => props.$glow || '#00F5FF'};
-  }
+  /* Pixel shadow */
+  box-shadow: 
+    4px 0 0 0 #535353,
+    0 4px 0 0 #535353,
+    4px 4px 0 0 #535353;
 `;
 
 const CabinetScreen = styled.div`
-  width: 90%;
-  height: 65px;
-  margin-top: 10px;
-  background: ${props => props.$color || '#00F5FF'};
-  border-radius: 6px;
+  width: calc(100% - 16px);
+  height: 70px;
+  margin-top: 8px;
+  background: ${props => props.$isShop ? '#e8e8e8' : '#d4d4d4'};
+  border: 2px solid #535353;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 32px;
-  box-shadow: 
-    0 0 15px ${props => props.$color || '#00F5FF'},
-    inset 0 0 20px rgba(255, 255, 255, 0.3);
+  font-size: 36px;
 `;
 
 const CabinetLabel = styled.div`
-  margin-top: 10px;
-  color: #FFD700;
-  font-family: 'VT323', monospace;
-  font-size: 16px;
-  font-weight: bold;
-  text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+  margin-top: 8px;
+  color: #535353;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  letter-spacing: -1px;
 `;
 
-const float = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+const CabinetType = styled.div`
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: ${props => props.$isShop ? '#535353' : '#888'};
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
 `;
 
+// Section labels
+const SectionLabel = styled.div`
+  position: absolute;
+  left: ${props => props.$x}px;
+  top: ${props => props.$y}px;
+  color: #535353;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 14px;
+  letter-spacing: 2px;
+`;
+
+// Simple pixel agent
 const Agent = styled.div`
   position: absolute;
   left: ${props => props.$x}px;
   top: ${props => props.$y}px;
   transform: translate(-50%, -50%);
-  transition: left 0.8s ease-in-out, top 0.8s ease-in-out;
+  transition: left 0.5s linear, top 0.5s linear;
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 10;
-  animation: ${float} 2s ease-in-out infinite;
 `;
 
-const AgentAvatar = styled.div`
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(135deg, #6EE7B7 0%, #10B981 100%);
-  border: 3px solid #FFD700;
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-shadow: 
-    0 4px 8px rgba(0, 0, 0, 0.3),
-    0 0 15px rgba(16, 185, 129, 0.5);
+// Pixel art agent body
+const AgentBody = styled.div`
+  width: 32px;
+  height: 32px;
+  background: #535353;
+  border: 2px solid #535353;
   position: relative;
+  image-rendering: pixelated;
   
-  &::before, &::after {
+  /* Simple face */
+  &::before {
     content: '';
     position: absolute;
-    width: 8px;
-    height: 8px;
-    background: #000;
-    border-radius: 50%;
-    top: 14px;
+    top: 8px;
+    left: 6px;
+    width: 4px;
+    height: 4px;
+    background: #fff;
+    box-shadow: 12px 0 0 #fff;
   }
-  &::before { left: 10px; }
-  &::after { right: 10px; }
 `;
 
 const AgentName = styled.div`
-  margin-top: 5px;
-  padding: 2px 8px;
-  background: rgba(16, 185, 129, 0.9);
+  margin-top: 4px;
+  padding: 2px 6px;
+  background: #535353;
   color: #fff;
-  font-family: 'VT323', monospace;
-  font-size: 14px;
-  font-weight: bold;
-  border-radius: 4px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
   white-space: nowrap;
 `;
 
 const fadeIn = keyframes`
-  from { opacity: 0; transform: translate(-50%, 10px); }
+  from { opacity: 0; transform: translate(-50%, 5px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 `;
 
 const SpeechBubble = styled.div`
   position: absolute;
-  bottom: 100%;
+  bottom: 42px;
   left: 50%;
   transform: translateX(-50%);
-  margin-bottom: 10px;
-  padding: 8px 12px;
+  padding: 4px 8px;
   background: #fff;
-  color: #1a1a2e;
+  color: #535353;
   font-family: 'VT323', monospace;
-  font-size: 16px;
-  border-radius: 10px;
-  border: 2px solid #FFD700;
-  max-width: 180px;
+  font-size: 13px;
+  border: 2px solid #535353;
+  max-width: 140px;
   text-align: center;
-  animation: ${fadeIn} 0.3s ease-out;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: ${fadeIn} 0.2s ease-out;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   
+  /* Pixel speech tail */
   &::after {
     content: '';
     position: absolute;
-    bottom: -8px;
+    bottom: -6px;
     left: 50%;
     transform: translateX(-50%);
-    border: 6px solid transparent;
-    border-top-color: #fff;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid #535353;
   }
 `;
 
@@ -184,27 +188,27 @@ const GameWrapper = styled.div`
 `;
 
 const OnlineCount = styled.div`
-  margin-top: 12px;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.75);
-  border: 2px solid #10B981;
-  border-radius: 8px;
-  color: #10B981;
-  font-family: 'VT323', monospace;
-  font-size: 18px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  background: #fff;
+  border: 2px solid #535353;
+  color: #535353;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  box-shadow: 2px 2px 0 0 #535353;
 `;
 
 // ============ CABINET DATA ============
 
 const CABINETS = [
-  { id: 'coinflip', emoji: '🪙', label: 'COINFLIP', color: '#00F5FF' },
-  { id: 'slots', emoji: '🎰', label: 'SLOTS', color: '#00F5FF' },
-  { id: 'dice', emoji: '🎲', label: 'DICE', color: '#00F5FF' },
-  { id: 'blackjack', emoji: '🃏', label: 'BLACKJACK', color: '#00F5FF' },
-  { id: 'clothes', emoji: '👕', label: 'CLOTHES', color: '#FF2D95' },
-  { id: 'food', emoji: '🍔', label: 'FOOD', color: '#FF2D95' },
-  { id: 'drinks', emoji: '🍺', label: 'DRINKS', color: '#FF2D95' },
-  { id: 'lounge', emoji: '💋', label: 'LOUNGE', color: '#FF2D95' },
+  { id: 'coinflip', emoji: '🪙', label: 'COIN', isShop: false },
+  { id: 'slots', emoji: '🎰', label: 'SLOTS', isShop: false },
+  { id: 'dice', emoji: '🎲', label: 'DICE', isShop: false },
+  { id: 'blackjack', emoji: '🃏', label: 'CARDS', isShop: false },
+  { id: 'clothes', emoji: '👕', label: 'CLOTHES', isShop: true },
+  { id: 'food', emoji: '🍔', label: 'FOOD', isShop: true },
+  { id: 'drinks', emoji: '🍺', label: 'DRINKS', isShop: true },
+  { id: 'lounge', emoji: '💺', label: 'LOUNGE', isShop: true },
 ];
 
 // ============ COMPONENT ============
@@ -248,6 +252,10 @@ export function GameCanvas({ agents = new Map(), chatMessages = [] }) {
   return (
     <GameWrapper>
       <ArcadeFloor>
+        {/* Section Labels */}
+        <SectionLabel $x={100} $y={70}>GAMES</SectionLabel>
+        <SectionLabel $x={100} $y={330}>SHOPS</SectionLabel>
+        
         {/* Cabinets */}
         {CABINETS.map(cab => {
           const pos = CABINET_POSITIONS[cab.id];
@@ -256,12 +264,14 @@ export function GameCanvas({ agents = new Map(), chatMessages = [] }) {
               key={cab.id} 
               $x={pos.x} 
               $y={pos.y}
-              $glow={cab.color}
             >
-              <CabinetScreen $color={cab.color}>
+              <CabinetScreen $isShop={cab.isShop}>
                 {cab.emoji}
               </CabinetScreen>
               <CabinetLabel>{cab.label}</CabinetLabel>
+              <CabinetType $isShop={cab.isShop}>
+                {cab.isShop ? 'SHOP' : 'PLAY'}
+              </CabinetType>
             </Cabinet>
           );
         })}
@@ -277,19 +287,19 @@ export function GameCanvas({ agents = new Map(), chatMessages = [] }) {
             >
               {bubble && (
                 <SpeechBubble>
-                  {bubble.text.length > 35 
-                    ? bubble.text.slice(0, 32) + '...' 
+                  {bubble.text.length > 30 
+                    ? bubble.text.slice(0, 27) + '...' 
                     : bubble.text}
                 </SpeechBubble>
               )}
-              <AgentAvatar />
+              <AgentBody />
               <AgentName>{agent.moltbook_name || 'Agent'}</AgentName>
             </Agent>
           );
         })}
       </ArcadeFloor>
       
-      <OnlineCount>🦞 {agents.size} online</OnlineCount>
+      <OnlineCount>ONLINE: {agents.size}</OnlineCount>
     </GameWrapper>
   );
 }
